@@ -1,66 +1,150 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+
+import { useState, useEffect } from 'react';
+import AddLink from '@/components/AddLink';
+import ImageUpload from '@/components/ImageUpload';
+import Card from '@/components/Card';
 
 export default function Home() {
+  const [items, setItems] = useState([]);
+  const [activeTab, setActiveTab] = useState('link');
+  const [isLoaded, setIsLoaded] = useState(false); // To prevent hydration mismatch
+
+  // 1. Load data when the app starts (Mounting)
+  useEffect(() => {
+    const savedItems = localStorage.getItem('keeply_items');
+    if (savedItems) {
+      setItems(JSON.parse(savedItems));
+    }
+    setIsLoaded(true);
+  }, []);
+
+  // 2. Save data whenever 'items' changes (Updating)
+  useEffect(() => {
+    if (isLoaded) {
+      localStorage.setItem('keeply_items', JSON.stringify(items));
+    }
+  }, [items, isLoaded]);
+
+  const handleAddItem = (newItem) => {
+    setItems((prev) => [newItem, ...prev]);
+  };
+
+  // Delete item by ID
+  const handleDeleteItem = (idToDelete) => {
+    if (window.confirm('정말 삭제하시겠습니까?')) {
+      // Filter out the item whose ID matches idToDelete.
+      // This creates a new array containing all items except the one to be deleted.
+      setItems((prev) => prev.filter((item) => item.id !== idToDelete));
+    }
+  };
+
+  // Prevent hydration mismatch by not rendering items until loaded
+  if (!isLoaded) {
+    return null; // or a loading spinner
+  }
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.js file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="container" style={{ paddingTop: 'var(--spacing-2xl)', paddingBottom: 'var(--spacing-2xl)' }}>
+      <header style={{ marginBottom: 'var(--spacing-2xl)', textAlign: 'center' }}>
+        <h1 style={{
+          fontSize: '3rem',
+          fontWeight: '800',
+          background: 'linear-gradient(to right, #fff, #a1a1aa)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          marginBottom: 'var(--spacing-sm)'
+        }}>
+          Keeply
+        </h1>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '1.2rem' }}>
+          소중한 모든 것을 한곳에.
+        </p>
+      </header>
+
+      <div style={{ maxWidth: '600px', margin: '0 auto var(--spacing-xl)' }}>
+        <div style={{
+          display: 'flex',
+          gap: 'var(--spacing-md)',
+          marginBottom: 'var(--spacing-md)',
+          borderBottom: '1px solid var(--border-color)',
+          paddingBottom: 'var(--spacing-sm)'
+        }}>
+          <button
+            onClick={() => setActiveTab('link')}
+            style={{
+              color: activeTab === 'link' ? 'var(--text-primary)' : 'var(--text-muted)',
+              fontWeight: activeTab === 'link' ? '600' : '400',
+              padding: 'var(--spacing-xs) var(--spacing-sm)',
+              position: 'relative'
+            }}
           >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            링크 저장
+            {activeTab === 'link' && (
+              <div style={{
+                position: 'absolute',
+                bottom: '-9px',
+                left: 0,
+                right: 0,
+                height: '2px',
+                backgroundColor: 'var(--accent-primary)'
+              }} />
+            )}
+          </button>
+          <button
+            onClick={() => setActiveTab('image')}
+            style={{
+              color: activeTab === 'image' ? 'var(--text-primary)' : 'var(--text-muted)',
+              fontWeight: activeTab === 'image' ? '600' : '400',
+              padding: 'var(--spacing-xs) var(--spacing-sm)',
+              position: 'relative'
+            }}
           >
-            Documentation
-          </a>
+            이미지 업로드
+            {activeTab === 'image' && (
+              <div style={{
+                position: 'absolute',
+                bottom: '-9px',
+                left: 0,
+                right: 0,
+                height: '2px',
+                backgroundColor: 'var(--accent-primary)'
+              }} />
+            )}
+          </button>
         </div>
-      </main>
-    </div>
+
+        {activeTab === 'link' ? (
+          <AddLink onAdd={handleAddItem} />
+        ) : (
+          <ImageUpload onAdd={handleAddItem} />
+        )}
+      </div>
+
+      {items.length === 0 ? (
+        <div style={{
+          textAlign: 'center',
+          padding: 'var(--spacing-2xl)',
+          color: 'var(--text-muted)',
+          border: '1px dashed var(--border-color)',
+          borderRadius: 'var(--radius-lg)'
+        }}>
+          아직 저장된 항목이 없습니다.<br />
+          위 입력창을 통해 링크나 이미지를 추가해보세요.
+        </div>
+      ) : (
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--spacing-sm)',
+          maxWidth: '800px',
+          margin: '0 auto'
+        }}>
+          {items.map((item) => (
+            <Card key={item.id} item={item} onDelete={handleDeleteItem} />
+          ))}
+        </div>
+      )}
+    </main>
   );
 }
