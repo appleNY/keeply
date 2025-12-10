@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import * as cheerio from 'cheerio';
+import puppeteer from 'puppeteer';
 
 export async function GET(request) {
     const { searchParams } = new URL(request.url);
@@ -9,50 +9,99 @@ export async function GET(request) {
         return NextResponse.json({ error: 'URL is required' }, { status: 400 });
     }
 
+    let browser = null;
+
     try {
-        const response = await fetch(url, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (compatible; Keeply/1.0; +http://localhost:3000)',
-            },
+        // Launch the browser
+        browser = await puppeteer.launch({
+            headless: 'new', // Use new headless mode
+            args: ['--no-sandbox', '--disable-setuid-sandbox'], // Required for some environments
         });
 
-        if (!response.ok) {
-            throw new Error('Failed to fetch URL');
-        }
+        const page = await browser.newPage();
 
-        const html = await response.text();
-        const $ = cheerio.load(html);
+        // Set a real browser user agent
+        await page.setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
 
-        const getMeta = (prop) =>
-            $(`meta[property="${prop}"]`).attr('content') ||
-            $(`meta[name="${prop}"]`).attr('content');
+        // Navigate to the URL
+        // waitUntil: 'domcontentloaded' is faster than 'networkidle0' but still waits for initial content
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 10000 });
 
-        const getIcon = () =>
-            $('link[rel="icon"]').attr('href') ||
-            $('link[rel="shortcut icon"]').attr('href') ||
-            $('link[rel="apple-touch-icon"]').attr('href') ||
-            '';
+        // Extract data from the page context
+        const data = await page.evaluate(() => {
+            const getMeta = (prop) => {
+                const element = document.querySelector(`meta[property="${prop}"]`) || document.querySelector(`meta[name="${prop}"]`);
+                return element ? element.getAttribute('content') : null;
+            };
 
-        // Helper to resolve relative URLs
+            const getIcon = () => {
+                const link = document.querySelector('link[rel="icon"]') ||
+                    document.querySelector('link[rel="shortcut icon"]') ||
+                    document.querySelector('link[rel="apple-touch-icon"]');
+                return link ? link.getAttribute('href') : '';
+            };
+
+            const title = getMeta('og:title') || document.title || '';
+            const description = getMeta('og:description') ||
+                getMeta('description') ||
+                getMeta('twitter:description') ||
+                (document.querySelector('p') ? document.querySelector('p').innerText.slice(0, 200) : '') ||
+                '';
+            const image = getMeta('og:image') || getMeta('twitter:image') || '';
+            const siteName = getMeta('og:site_name') || window.location.hostname;
+            const type = getMeta('og:type') || 'website';
+            const favicon = getIcon();
+
+            return { title, description, image, siteName, type, favicon };
+        });
+
+        // Resolve relative URLs for image and favicon
         const resolveUrl = (relativeUrl) => {
             if (!relativeUrl) return '';
-            if (relativeUrl.startsWith('http')) return relativeUrl;
-            return new URL(relativeUrl, url).toString();
+            try {
+                return new URL(relativeUrl, url).toString();
+            } catch (e) {
+                return relativeUrl;
+            }
         };
 
-        const data = {
-            title: getMeta('og:title') || $('title').text() || '',
-            description: getMeta('og:description') || getMeta('description') || getMeta('twitter:description') || '',
-            image: resolveUrl(getMeta('og:image') || getMeta('twitter:image')),
-            siteName: getMeta('og:site_name') || '',
-            type: getMeta('og:type') || 'website',
-            favicon: resolveUrl(getIcon()),
-            url: url,
-        };
+        data.image = resolveUrl(data.image);
+        data.favicon = resolveUrl(data.favicon);
+        data.url = url;
+
+        // Smart Title Processing
+        // If title is too long (likely a social media caption), extract the first sentence
+        if (data.title && data.title.length > 50) {
+            const fullText = data.title;
+
+            // Try to find the first sentence ending with . ! ? or newline
+            // We look for the first occurrence of these characters followed by space or end of string
+            const firstSentenceRegex = /^.*?[.!?](\s|$)|^[^\n]+/;
+            const match = fullText.match(firstSentenceRegex);
+
+            let shortTitle = match ? match[0].trim() : fullText;
+
+            // If the extracted sentence is still too long, truncate it
+            if (shortTitle.length > 60) {
+                shortTitle = shortTitle.substring(0, 60).trim() + '...';
+            }
+
+            // If description is missing or identical to the long title, use the full text as description
+            if (!data.description || data.description === data.title) {
+                data.description = fullText;
+            }
+
+            data.title = shortTitle;
+        }
 
         return NextResponse.json(data);
+
     } catch (error) {
         console.error('Preview fetch error:', error);
         return NextResponse.json({ error: 'Failed to fetch preview' }, { status: 500 });
+    } finally {
+        if (browser) {
+            await browser.close();
+        }
     }
 }

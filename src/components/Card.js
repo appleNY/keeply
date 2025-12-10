@@ -46,9 +46,6 @@ export default function Card({ item, onDelete }) {
                         <span style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: '500' }}>
                             {item.siteName || new URL(item.url === '#' ? 'http://local' : item.url).hostname}
                         </span>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                            {item.url}
-                        </span>
                     </div>
                 </div>
 
@@ -78,7 +75,7 @@ export default function Card({ item, onDelete }) {
                         color: 'var(--text-secondary)',
                         lineHeight: '1.6',
                         display: '-webkit-box',
-                        WebkitLineClamp: '2',
+                        WebkitLineClamp: '3',
                         WebkitBoxOrient: 'vertical',
                         overflow: 'hidden'
                     }}>
