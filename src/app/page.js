@@ -8,6 +8,7 @@ import Card from '@/components/Card';
 export default function Home() {
   const [items, setItems] = useState([]);
   const [activeTab, setActiveTab] = useState('link');
+  const [selectedImage, setSelectedImage] = useState(null); // New state for modal
   const [isLoaded, setIsLoaded] = useState(false); // To prevent hydration mismatch
 
   // 1. Load data when the app starts (Mounting)
@@ -154,8 +155,64 @@ export default function Home() {
           margin: '0 auto'
         }}>
           {items.map((item) => (
-            <Card key={item.id} item={item} onDelete={handleDeleteItem} />
+            <Card
+              key={item.id}
+              item={item}
+              onDelete={handleDeleteItem}
+              onImageClick={setSelectedImage} // Pass the handler
+            />
           ))}
+        </div>
+      )}
+
+      {/* Image Modal Overlay */}
+      {selectedImage && (
+        <div
+          onClick={() => setSelectedImage(null)} // Close on background click
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.85)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '2rem',
+            cursor: 'zoom-out'
+          }}
+        >
+          <img
+            src={selectedImage}
+            alt="Full preview"
+            style={{
+              maxWidth: '100%',
+              maxHeight: '100%',
+              objectFit: 'contain',
+              borderRadius: '8px',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
+            }}
+            onClick={(e) => e.stopPropagation()} // Prevent closing when clicking the image itself? Actually, clicking user usually wants to close too, or maybe not. Standard lightbox usually closes on bg click. Let's make image click do nothing (so they can see it) and bg click closes.
+          />
+
+          <button
+            onClick={() => setSelectedImage(null)}
+            style={{
+              position: 'absolute',
+              top: '20px',
+              right: '20px',
+              background: 'none',
+              border: 'none',
+              color: 'white',
+              fontSize: '2rem',
+              cursor: 'pointer',
+              padding: '10px'
+            }}
+          >
+            ×
+          </button>
         </div>
       )}
     </main>

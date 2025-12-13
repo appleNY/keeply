@@ -12,6 +12,7 @@
     "next": "16.0.8",
     "puppeteer": "^24.32.1",
     "react": "19.2.1",
-    "react-dom": "19.2.1"
+    "react-dom": "19.2.1",
+    "tesseract.js": "^6.0.1"
   }
 }

@@ -1,4 +1,13 @@
-export default function Card({ item, onDelete }) {
+export default function Card({ item, onDelete, onImageClick }) {
+    const isImage = item.type === 'image';
+
+    const handleImageClick = (e) => {
+        if (isImage && onImageClick) {
+            e.preventDefault();
+            onImageClick(item.image);
+        }
+    };
+
     return (
         <div
             style={{
@@ -44,7 +53,7 @@ export default function Card({ item, onDelete }) {
                     )}
                     <div style={{ display: 'flex', flexDirection: 'column', lineHeight: '1.2' }}>
                         <span style={{ fontSize: '0.9rem', color: 'var(--text-primary)', fontWeight: '500' }}>
-                            {item.siteName || new URL(item.url === '#' ? 'http://local' : item.url).hostname}
+                            {item.siteName || (item.url === '#' ? 'Image Upload' : new URL(item.url).hostname)}
                         </span>
                     </div>
                 </div>
@@ -54,6 +63,7 @@ export default function Card({ item, onDelete }) {
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={handleImageClick}
                     style={{
                         display: 'block',
                         fontSize: '1.25rem',
@@ -61,7 +71,11 @@ export default function Card({ item, onDelete }) {
                         color: '#8ab4f8', // Google-like blue for dark mode
                         marginBottom: '4px',
                         textDecoration: 'none',
-                        lineHeight: '1.4'
+                        lineHeight: '1.4',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        cursor: 'pointer'
                     }}
                     className="title-link"
                 >
@@ -90,13 +104,15 @@ export default function Card({ item, onDelete }) {
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={handleImageClick}
                     style={{
                         width: '100px',
                         height: '100px',
                         flexShrink: 0,
                         borderRadius: 'var(--radius-md)',
                         overflow: 'hidden',
-                        border: '1px solid var(--border-color)'
+                        border: '1px solid var(--border-color)',
+                        cursor: 'pointer'
                     }}
                 >
                     <img
@@ -130,7 +146,8 @@ export default function Card({ item, onDelete }) {
                     background: 'transparent',
                     fontSize: '1.2rem',
                     opacity: 0.5,
-                    transition: 'opacity 0.2s'
+                    transition: 'opacity 0.2s',
+                    zIndex: 10 // Ensure it's above the image
                 }}
                 className="delete-btn"
                 title="삭제"
