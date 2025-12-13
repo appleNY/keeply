@@ -6,7 +6,7 @@
 
 - **Link Preview**: Automatically extracts metadata (title, description, image) from saved URLs, including support for social media links.
 - **Image Upload**: Upload and store images directly.
-- **Data Persistence**: Uses LocalStorage to save your data in the browser (Work in Progress).
+- **Data Persistence**: Uses LocalStorage to save your data in the browser.
 - **Responsive Design**: Optimized for both desktop and mobile viewing with a clean, modern UI.
 
 ## Getting Started

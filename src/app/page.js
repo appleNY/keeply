@@ -12,9 +12,14 @@ export default function Home() {
 
   // 1. Load data when the app starts (Mounting)
   useEffect(() => {
-    const savedItems = localStorage.getItem('keeply_items');
-    if (savedItems) {
-      setItems(JSON.parse(savedItems));
+    try {
+      const savedItems = localStorage.getItem('keeply_items');
+      if (savedItems) {
+        setItems(JSON.parse(savedItems));
+      }
+    } catch (error) {
+      console.error('Failed to load items from localStorage:', error);
+      // Optional: clear corrupted data or notify user
     }
     setIsLoaded(true);
   }, []);
@@ -22,7 +27,15 @@ export default function Home() {
   // 2. Save data whenever 'items' changes (Updating)
   useEffect(() => {
     if (isLoaded) {
-      localStorage.setItem('keeply_items', JSON.stringify(items));
+      try {
+        localStorage.setItem('keeply_items', JSON.stringify(items));
+      } catch (error) {
+        if (error.name === 'QuotaExceededError') {
+          alert('저장 용량이 부족합니다. 일부 항목을 삭제해주세요.');
+        } else {
+          console.error('Failed to save items to localStorage:', error);
+        }
+      }
     }
   }, [items, isLoaded]);
 

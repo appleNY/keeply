@@ -9,6 +9,12 @@ export default function ImageUpload({ onAdd }) {
     const handleFile = (file) => {
         if (!file || !file.type.startsWith('image/')) return;
 
+        // 1MB limit (1024 * 1024 bytes)
+        if (file.size > 1024 * 1024) {
+            alert('이미지 크기는 1MB 이하여야 합니다.');
+            return;
+        }
+
         const reader = new FileReader();
         reader.onload = (e) => {
             onAdd({
